@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Central de Gestão Gabriel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary-dark: #0B2818;
+            --primary: #1B4F3B;
+            --primary-light: #2E7D64;
+            --primary-lighter: #4CAF93;
+            --white: #FFFFFF;
+            --gray-50: #F8FAF9;
+            --gray-100: #F0F2F1;
+            --gray-200: #E4E7E6;
+            --gray-300: #CDD2D0;
+            --gray-500: #8A9591;
+            --gray-600: #6C7A75;
+            --gray-700: #4D5C56;
+            --gray-800: #2D3A35;
+            --success: #22C55E;
+            --danger: #EF4444;
+            --warning: #F59E0B;
+            --shadow: 0 1px 3px rgba(0,0,0,0.08);
+            --radius: 12px;
+            --sidebar-width: 250px;
+        }
+        body { font-family: 'Inter', sans-serif; background: var(--gray-50); color: var(--gray-800); }
+        
+        .app { display: flex; min-height: 100vh; }
+        
+        /* SIDEBAR */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: var(--primary-dark);
+            color: var(--white);
+            position: fixed;
+            height: 100vh;
+            left: 0;
+            top: 0;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+        .sidebar-header { padding: 24px 20px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+        .logo { display: flex; align-items: center; gap: 12px; }
+        .logo-icon { width: 40px; height: 40px; background: rgba(255,255,255,0.12); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; color: var(--primary-lighter); }
+        .logo-text { font-size: 18px; font-weight: 800; letter-spacing: -0.5px; }
+        .logo-text span { color: var(--primary-lighter); font-weight: 300; }
+        .logo-sub { font-size: 10px; opacity: 0.5; text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+        
+        .sidebar-nav { flex: 1; padding: 12px; overflow-y: auto; }
+        .nav-title { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; opacity: 0.4; padding: 12px 14px 6px; font-weight: 600; }
+        .menu-item {
+            display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+            color: rgba(255,255,255,0.7); border-radius: 8px; cursor: pointer;
+            transition: all 0.3s; font-weight: 500; font-size: 13px;
+        }
+        .menu-item:hover { background: rgba(255,255,255,0.08); color: var(--white); }
+        .menu-item.active { background: rgba(255,255,255,0.12); color: var(--white); }
+        .menu-item.active::before { content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 3px; height: 24px; background: var(--primary-lighter); border-radius: 0 4px 4px 0; }
+        .menu-item { position: relative; }
+        .menu-item i { width: 20px; font-size: 15px; text-align: center; }
+        .menu-item .badge { margin-left: auto; background: rgba(255,255,255,0.15); padding: 1px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+        
+        .sidebar-footer { padding: 16px 20px; border-top: 1px solid rgba(255,255,255,0.08); }
+        .user { display: flex; align-items: center; gap: 12px; }
+        .user-avatar { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; }
+        .user-name { font-weight: 600; font-size: 13px; }
+        .user-role { font-size: 11px; opacity: 0.6; }
+        
+        /* MAIN */
+        .main { flex: 1; margin-left: var(--sidebar-width); min-height: 100vh; }
+        .topbar {
+            background: rgba(255,255,255,0.92); backdrop-filter: blur(10px);
+            padding: 14px 28px; display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--gray-200); position: sticky; top: 0; z-index: 99;
+        }
+        .topbar-left { display: flex; align-items: center; gap: 16px; }
+        .menu-toggle { display: none; background: none; border: none; font-size: 22px; color: var(--gray-700); cursor: pointer; }
+        .page-title { font-size: 20px; font-weight: 700; }
+        .page-title small { font-weight: 400; font-size: 14px; color: var(--gray-500); margin-left: 8px; }
+        .topbar-right { display: flex; align-items: center; gap: 12px; }
+        .topbar-date { font-size: 13px; color: var(--gray-500); }
+        .topbar-btn { width: 36px; height: 36px; border: none; background: var(--gray-100); border-radius: 50%; color: var(--gray-600); cursor: pointer; transition: 0.3s; display: flex; align-items: center; justify-content: center; }
+        .topbar-btn:hover { background: var(--gray-200); }
+        
+        .content { padding: 24px 28px; }
+        
+        /* CARDS */
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .card {
+            background: var(--white); border-radius: var(--radius); padding: 20px 22px;
+            box-shadow: var(--shadow); border: 1px solid var(--gray-100); transition: 0.3s;
+        }
+        .card:hover { transform: translateY(-3px); box-shadow: 0 8px 30px rgba(0,0,0,0.12); }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .card-label { font-size: 13px; color: var(--gray-500); font-weight: 500; }
+        .card-icon { font-size: 22px; color: var(--primary-light); opacity: 0.6; }
+        .card-value { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
+        .card-sub { font-size: 12px; color: var(--gray-400); margin-top: 4px; }
+        
+        .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 20px; margin-bottom: 24px; }
+        .chart-card { background: var(--white); border-radius: var(--radius); padding: 20px 22px; box-shadow: var(--shadow); border: 1px solid var(--gray-100); }
+        .chart-card h3 { font-size: 15px; font-weight: 600; color: var(--gray-700); margin-bottom: 16px; }
+        .chart-container { position: relative; height: 250px; }
+        
+        /* TABELAS */
+        .table-container { background: var(--white); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); border: 1px solid var(--gray-100); }
+        .table-header { padding: 14px 20px; border-bottom: 1px solid var(--gray-100); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+        .table-header h3 { font-size: 15px; font-weight: 600; }
+        .table-wrapper { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        thead { background: var(--gray-50); }
+        th { padding: 12px 16px; text-align: left; font-weight: 600; color: var(--gray-600); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--gray-200); }
+        td { padding: 12px 16px; border-bottom: 1px solid var(--gray-100); color: var(--gray-700); }
+        tr:hover td { background: var(--gray-50); }
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+        
+        /* BADGES */
+        .badge-status { display: inline-block; padding: 2px 12px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+        .badge-pending { background: #FEF3C7; color: #D97706; }
+        .badge-paid { background: #D1FAE5; color: #059669; }
+        .badge-received { background: #D1FAE5; color: #059669; }
+        .badge-overdue { background: #FEE2E2; color: #DC2626; }
+        
+        /* BOTÕES */
+        .btn { padding: 8px 18px; border: none; border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer; transition: 0.3s; display: inline-flex; align-items: center; gap: 8px; font-family: 'Inter', sans-serif; }
+        .btn-primary { background: var(--primary); color: var(--white); }
+        .btn-primary:hover { background: var(--primary-dark); transform: translateY(-2px); }
+        .btn-secondary { background: var(--gray-200); color: var(--gray-700); }
+        .btn-secondary:hover { background: var(--gray-300); }
+        .btn-success { background: var(--success); color: var(--white); }
+        .btn-success:hover { background: #16A34A; }
+        .btn-danger { background: var(--danger); color: var(--white); }
+        .btn-danger:hover { background: #DC2626; }
+        .btn-sm { padding: 5px 12px; font-size: 12px; }
+        
+        /* MODAL */
+        .modal { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); backdrop-filter: blur(4px); align-items: center; justify-content: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: var(--white); border-radius: var(--radius); max-width: 540px; width: 92%; max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,0.15); }
+        .modal-header { padding: 18px 24px; border-bottom: 1px solid var(--gray-200); display: flex; justify-content: space-between; align-items: center; }
+        .modal-header h2 { font-size: 18px; font-weight: 700; }
+        .modal-close { font-size: 28px; cursor: pointer; color: var(--gray-400); background: none; border: none; transition: 0.3s; }
+        .modal-close:hover { color: var(--gray-700); transform: rotate(90deg); }
+        .modal-body { padding: 20px 24px; overflow-y: auto; flex: 1; }
+        .modal-footer { padding: 14px 24px; border-top: 1px solid var(--gray-200); display: flex; justify-content: flex-end; gap: 10px; }
+        
+        /* FORMULÁRIOS */
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-weight: 600; font-size: 13px; color: var(--gray-700); margin-bottom: 4px; }
+        .form-group .required { color: var(--danger); }
+        .form-control { width: 100%; padding: 9px 14px; border: 1px solid var(--gray-300); border-radius: 8px; font-family: 'Inter', sans-serif; font-size: 14px; transition: 0.3s; background: var(--white); color: var(--gray-800); }
+        .form-control:focus { outline: none; border-color: var(--primary-light); box-shadow: 0 0 0 3px rgba(46,125,100,0.12); }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        select.form-control { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236C7A75' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+        
+        /* TOAST */
+        .toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 8px; }
+        .toast { padding: 12px 20px; border-radius: 8px; color: var(--white); font-weight: 500; font-size: 13px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); animation: slideIn 0.3s ease; display: flex; align-items: center; gap: 10px; min-width: 260px; }
+        .toast-success { background: var(--success); }
+        .toast-error { background: var(--danger); }
+        .toast-info { background: var(--info); }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        
+        .loading-overlay { display: flex; align-items: center; justify-content: center; padding: 60px 20px; flex-direction: column; gap: 16px; }
+        .loading-spinner { width: 40px; height: 40px; border: 3px solid var(--gray-200); border-top-color: var(--primary-light); border-radius: 50%; animation: spin 0.8s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        /* RESPONSIVE */
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .main { margin-left: 0; }
+            .menu-toggle { display: block; }
+            .topbar { padding: 12px 16px; flex-wrap: wrap; gap: 8px; }
+            .content { padding: 16px; }
+            .dashboard-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+            .card { padding: 14px 16px; }
+            .card-value { font-size: 20px; }
+            .charts-grid { grid-template-columns: 1fr; }
+            .form-row { grid-template-columns: 1fr; }
+            .page-title small { display: none; }
+            .topbar-date { display: none; }
+        }
+        @media (max-width: 480px) {
+            .dashboard-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+            .card-value { font-size: 17px; }
+            .card-label { font-size: 11px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app">
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <div class="logo-icon"><i class="fas fa-chart-pie"></i></div>
+                <div>
+                    <div class="logo-text">Central<span>Gestão</span></div>
+                    <div class="logo-sub">Sistema Financeiro</div>
+                </div>
+            </div>
+        </div>
+        <nav class="sidebar-nav">
+            <div class="nav-title">Navegação</div>
+            <div class="menu-item active" data-page="dashboard"><i class="fas fa-th-large"></i> Dashboard <span class="badge" id="badgeTotal">0</span></div>
+            <div class="menu-item" data-page="contas"><i class="fas fa-university"></i> Contas <span class="badge" id="badgeContas">0</span></div>
+            <div class="menu-item" data-page="recebimentos"><i class="fas fa-arrow-down"></i> Recebimentos <span class="badge" id="badgeReceb">0</span></div>
+            <div class="menu-item" data-page="pagamentos"><i class="fas fa-arrow-up"></i> Pagamentos <span class="badge" id="badgePag">0</span></div>
+            <div class="menu-item" data-page="creditos"><i class="fas fa-calendar-alt"></i> Créditos D+1 <span class="badge" id="badgeCreditos">0</span></div>
+            <div class="menu-item" data-page="fluxo"><i class="fas fa-chart-line"></i> Fluxo de Caixa</div>
+            <div class="nav-title" style="margin-top:12px;">Relatórios</div>
+            <div class="menu-item" data-page="relatorios"><i class="fas fa-file-alt"></i> Relatórios</div>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user">
+                <div class="user-avatar">CG</div>
+                <div><div class="user-name">Central Gestão</div><div class="user-role">v1.0 Gratuito</div></div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button class="menu-toggle" id="menuToggle"><i class="fas fa-bars"></i></button>
+                <div class="page-title" id="pageTitle">Dashboard <small>Visão geral</small></div>
+            </div>
+            <div class="topbar-right">
+                <span class="topbar-date" id="currentDate"></span>
+                <button class="topbar-btn" onclick="recarregar()"><i class="fas fa-sync-alt"></i></button>
+            </div>
+        </header>
+        <div class="content" id="content">
+            <div class="loading-overlay"><div class="loading-spinner"></div><div class="loading-text">Carregando sistema...</div></div>
+        </div>
+    </main>
+</div>
+
+<!-- MODAL -->
+<div class="modal" id="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="modalTitle">Título</h2>
+            <button class="modal-close" onclick="fecharModal()">&times;</button>
+        </div>
+        <div class="modal-body" id="modalBody"></div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="fecharModal()">Cancelar</button>
+            <button class="btn btn-primary" id="modalSubmit">Salvar</button>
+        </div>
+    </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ============================================================
+// CONFIGURAÇÃO
+// ============================================================
+const CONFIG = {
+    // 🔑 COLE A URL DO SEU APPS SCRIPT AQUI
+    API_URL: "https://script.google.com/macros/s/SEU_ID_AQUI/exec"
+};
+
+// ============================================================
+// ESTADO
+// ============================================================
+const estado = {
+    contas: [],
+    recebimentos: [],
+    pagamentos: [],
+    creditos: [],
+    pagina: 'dashboard',
+    graficos: {}
+};
+
+// ============================================================
+// INICIALIZAÇÃO
+// ============================================================
+document.addEventListener('DOMContentLoaded', function() {
+    document.getElementById('currentDate').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+    configurarMenu();
+    configurarModal();
+    document.getElementById('menuToggle').addEventListener('click', function() {
+        document.getElementById('sidebar').classList.toggle('open');
+    });
+    carregarSistema();
+});
+
+function configurarMenu() {
+    document.querySelectorAll('.menu-item').forEach(item => {
+        item.addEventListener('click', function() {
+            const pagina = this.dataset.page;
+            document.querySelectorAll('.menu-item').forEach(i => i.classList.remove('active'));
+            this.classList.add('active');
+            const titulos = {
+                dashboard: 'Dashboard <small>Visão geral</small>',
+                contas: 'Contas Bancárias <small>Gerenciar contas</small>',
+                recebimentos: 'Recebimentos <small>Controle de receitas</small>',
+                pagamentos: 'Contas a Pagar <small>Gerenciar despesas</small>',
+                creditos: 'Créditos D+1 <small>Créditos futuros</small>',
+                fluxo: 'Fluxo de Caixa <small>Projeção financeira</small>',
+                relatorios: 'Relatórios <small>Análises e métricas</small>'
+            };
+            document.getElementById('pageTitle').innerHTML = titulos[pagina] || pagina;
+            carregarPagina(pagina);
+        });
+    });
+}
+
+function configurarModal() {
+    document.getElementById('modal').addEventListener('click', function(e) {
+        if (e.target === this) fecharModal();
+    });
+}
+
+// ============================================================
+// API
+// ============================================================
+async function chamarAPI(acao, dados = {}) {
+    try {
+        const response = await fetch(CONFIG.API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ acao, ...dados })
+        });
+        return await response.json();
+    } catch (error) {
+        return { sucesso: false, erro: error.message };
+    }
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+function mostrarToast(mensagem, tipo = 'success') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${tipo}`;
+    const icones = { success: 'fa-check-circle', error: 'fa-exclamation-circle', info: 'fa-info-circle' };
+    toast.innerHTML = `<i class="fas ${icones[tipo] || icones.info}"></i> ${mensagem}`;
+    container.appendChild(toast);
+    setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateX(40px)'; setTimeout(() => toast.remove(), 300); }, 4000);
+}
+
+function fecharModal() { document.getElementById('modal').classList.remove('active'); }
+
+// ============================================================
+// CARREGAR SISTEMA
+// ============================================================
+async function carregarSistema() {
+    mostrarLoading('Carregando...');
+    await Promise.all([
+        carregarContas(),
+        carregarRecebimentos(),
+        carregarPagamentos(),
+        carregarCreditos()
+    ]);
+    atualizarBadges();
+    await carregarPagina('dashboard');
+    mostrarToast('Sistema carregado!', 'success');
+}
+
+function mostrarLoading(msg) {
+    document.getElementById('content').innerHTML = `
+        <div class="loading-overlay"><div class="loading-spinner"></div><div class="loading-text">${msg}</div></div>
+    `;
+}
+
+async function carregarContas() {
+    const r = await chamarAPI('listar_contas');
+    estado.contas = r.sucesso ? r.dados : [];
+}
+async function carregarRecebimentos() {
+    const r = await chamarAPI('listar_recebimentos');
+    estado.recebimentos = r.sucesso ? r.dados : [];
+}
+async function carregarPagamentos() {
+    const r = await chamarAPI('listar_pagamentos');
+    estado.pagamentos = r.sucesso ? r.dados : [];
+}
+async function carregarCreditos() {
+    const r = await chamarAPI('listar_creditos');
+    estado.creditos = r.sucesso ? r.dados : [];
+}
+
+function atualizarBadges() {
+    document.getElementById('badgeTotal').textContent = estado.contas.length;
+    document.getElementById('badgeContas').textContent = estado.contas.length;
+    document.getElementById('badgeReceb').textContent = estado.recebimentos.filter(r => r.status === 'A Receber').length;
+    document.getElementById('badgePag').textContent = estado.pagamentos.filter(p => p.status === 'A Pagar').length;
+    document.getElementById('badgeCreditos').textContent = estado.creditos.filter(c => c.status === 'PENDENTE').length;
+}
+
+function recarregar() {
+    mostrarToast('Recarregando...', 'info');
+    carregarSistema();
+}
+
+// ============================================================
+// PÁGINAS
+// ============================================================
+async function carregarPagina(pagina) {
+    estado.pagina = pagina;
+    mostrarLoading('Carregando...');
+    switch(pagina) {
+        case 'dashboard': await renderDashboard(); break;
+        case 'contas': await renderContas(); break;
+        case 'recebimentos': await renderRecebimentos(); break;
+        case 'pagamentos': await renderPagamentos(); break;
+        case 'creditos': await renderCreditos(); break;
+        case 'fluxo': await renderFluxo(); break;
+        case 'relatorios': await renderRelatorios(); break;
+    }
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+async function renderDashboard() {
+    const content = document.getElementById('content');
+    const r = await chamarAPI('dashboard');
+    const d = r.sucesso ? r.dados : { patrimonio_financeiro: 0, quantidade_contas: 0 };
+    
+    const total = d.patrimonio_financeiro || 0;
+    const aReceber = estado.recebimentos.filter(r => r.status === 'A Receber').reduce((s, r) => s + (parseFloat(r.valor_previsto) || 0), 0);
+    const aPagar = estado.pagamentos.filter(p => p.status === 'A Pagar').reduce((s, p) => s + (parseFloat(p.valor) || 0), 0);
+    const creditos = estado.creditos.filter(c => c.status === 'PENDENTE').reduce((s, c) => s + (parseFloat(c.valor) || 0), 0);
+    
+    content.innerHTML = `
+        <div class="dashboard-grid">
+            <div class="card"><div class="card-header"><span class="card-label">Patrimônio</span><i class="fas fa-chart-pie card-icon"></i></div><div class="card-value">${formatarMoeda(total)}</div></div>
+            <div class="card"><div class="card-header"><span class="card-label">Disponível</span><i class="fas fa-hand-holding-usd card-icon"></i></div><div class="card-value">${formatarMoeda(total - aPagar)}</div></div>
+            <div class="card"><div class="card-header"><span class="card-label">A Receber</span><i class="fas fa-arrow-down card-icon"></i></div><div class="card-value">${formatarMoeda(aReceber)}</div></div>
+            <div class="card"><div class="card-header"><span class="card-label">A Pagar</span><i class="fas fa-arrow-up card-icon"></i></div><div class="card-value">${formatarMoeda(aPagar)}</div></div>
+            <div class="card"><div class="card-header"><span class="card-label">Créditos D+1</span><i class="fas fa-calendar-alt card-icon"></i></div><div class="card-value">${formatarMoeda(creditos)}</div></div>
+            <div class="card"><div class="card-header"><span class="card-label">Contas</span><i class="fas fa-university card-icon"></i></div><div class="card-value">${d.quantidade_contas || 0}</div></div>
+        </div>
+        <div class="charts-grid">
+            <div class="chart-card"><h3>Saldo por Banco</h3><div class="chart-container"><canvas id="chartBancos"></canvas></div></div>
+            <div class="chart-card"><h3>Saldo por Empresa</h3><div class="chart-container"><canvas id="chartEmpresas"></canvas></div></div>
+        </div>
+        <div class="table-container">
+            <div class="table-header"><h3>📋 Últimas Contas</h3></div>
+            <div class="table-wrapper"><table>
+                <thead><tr><th>Banco</th><th>Empresa</th><th style="text-align:right;">Saldo</th></tr></thead>
+                <tbody>${estado.contas.slice(0, 5).map(c => `
+                    <tr><td><strong>${c.banco || '-'}</strong></td><td>${c.empresa || '-'}</td><td style="text-align:right;font-weight:600;color:${parseFloat(c.saldo_atual) >= 0 ? 'var(--success)' : 'var(--danger)'}">${formatarMoeda(c.saldo_atual)}</td></tr>
+                `).join('')}</tbody>
+            </table></div>
+        </div>
+    `;
+    
+    setTimeout(() => renderizarGraficos(d), 200);
+}
+
+function renderizarGraficos(d) {
+    if (document.getElementById('chartBancos') && d.saldo_por_banco) {
+        const labels = Object.keys(d.saldo_por_banco);
+        const values = Object.values(d.saldo_por_banco);
+        if (estado.graficos.bancos) estado.graficos.bancos.destroy();
+        estado.graficos.bancos = new Chart(document.getElementById('chartBancos'), {
+            type: 'doughnut',
+            data: { labels, datasets: [{ data: values, backgroundColor: ['#2E7D64','#4CAF93','#1B4F3B','#6C7A75','#22C55E'], borderWidth: 0 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { padding: 12, usePointStyle: true, font: { size: 11 } } } }, cutout: '65%' }
+        });
+    }
+    if (document.getElementById('chartEmpresas') && d.saldo_por_empresa) {
+        const entries = Object.entries(d.saldo_por_empresa).sort((a,b) => b[1] - a[1]).slice(0, 8);
+        if (estado.graficos.empresas) estado.graficos.empresas.destroy();
+        estado.graficos.empresas = new Chart(document.getElementById('chartEmpresas'), {
+            type: 'bar',
+            data: { labels: entries.map(e => e[0]), datasets: [{ label: 'Saldo (R$)', data: entries.map(e => e[1]), backgroundColor: '#2E7D64', borderRadius: 4 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: v => 'R$ ' + v.toFixed(0) } } } }
+        });
+    }
+}
+
+// ============================================================
+// CONTAS
+// ============================================================
+async function renderContas() {
+    const content = document.getElementById('content');
+    const total = estado.contas.reduce((s, c) => s + (parseFloat(c.saldo_atual) || 0), 0);
+    
+    content.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+            <div><h3 style="font-weight:600;">Total: ${formatarMoeda(total)}</h3><p style="color:var(--gray-500);font-size:13px;">${estado.contas.length} contas</p></div>
+            <button class="btn btn-primary" onclick="abrirModalNovaConta()"><i class="fas fa-plus"></i> Nova Conta</button>
+        </div>
+        <div class="table-container">
+            <div class="table-wrapper"><table>
+                <thead><tr><th>Banco</th><th>Empresa</th><th>Agência</th><th>Conta</th><th style="text-align:right;">Saldo</th><th style="text-align:center;">Ações</th></tr></thead>
+                <tbody>${estado.contas.map(c => `
+                    <tr><td><strong>${c.banco || '-'}</strong></td><td>${c.empresa || '-'}</td><td>${c.agencia || '-'}</td><td>${c.conta || '-'}</td><td style="text-align:right;font-weight:600;color:${parseFloat(c.saldo_atual) >= 0 ? 'var(--success)' : 'var(--danger)'}">${formatarMoeda(c.saldo_atual)}</td>
+                    <td style="text-align:center;"><button class="btn btn-sm btn-secondary" onclick="editarConta(${c._id})"><i class="fas fa-edit"></i></button><button class="btn btn-sm btn-danger" onclick="excluirConta(${c._id})"><i class="fas fa-trash"></i></button></td></tr>
+                `).join('')}</tbody>
+            </table></div>
+        </div>
+    `;
+}
+
+function abrirModalNovaConta() {
+    const html = `<form id="formConta">
+        <div class="form-group"><label>Banco <span class="required">*</span></label><select class="form-control" name="banco" required><option value="">Selecione...</option><option>Caixa</option><option>Bradesco</option><option>Banco do Brasil</option><option>Sicoob</option></select></div>
+        <div class="form-group"><label>Empresa <span class="required">*</span></label><input class="form-control" type="text" name="empresa" required placeholder="Nome da empresa"></div>
+        <div class="form-row"><div class="form-group"><label>Agência</label><input class="form-control" type="text" name="agencia" placeholder="0001"></div><div class="form-group"><label>Conta</label><input class="form-control" type="text" name="conta" placeholder="12345-6"></div></div>
+        <div class="form-group"><label>Saldo Inicial</label><input class="form-control" type="number" name="saldo_atual" step="0.01" value="0"></div>
+        <div class="form-group"><label>Observação</label><textarea class="form-control" name="observacao" rows="2"></textarea></div>
+    </form>`;
+    abrirModal('Nova Conta', html, 'Salvar', async () => {
+        const form = document.getElementById('formConta');
+        const dados = new FormData(form);
+        const obj = {};
+        dados.forEach((v,k) => obj[k] = v);
+        obj.saldo_atual = parseFloat(obj.saldo_atual) || 0;
+        const r = await chamarAPI('salvar_conta', obj);
+        if (r.sucesso) { fecharModal(); await carregarContas(); await renderContas(); atualizarBadges(); mostrarToast('Conta salva!'); }
+        else mostrarToast('Erro: ' + r.mensagem, 'error');
+    });
+}
+
+async function editarConta(id) {
+    const conta = estado.contas.find(c => c._id === id);
+    if (!conta) return;
+    const html = `<form id="formConta">
+        <div class="form-group"><label>Banco</label><select class="form-control" name="banco"><option ${conta.banco === 'Caixa' ? 'selected' : ''}>Caixa</option><option ${conta.banco === 'Bradesco' ? 'selected' : ''}>Bradesco</option><option ${conta.banco === 'Banco do Brasil' ? 'selected' : ''}>Banco do Brasil</option></select></div>
+        <div class="form-group"><label>Empresa</label><input class="form-control" type="text" name="empresa" value="${conta.empresa || ''}"></div>
+        <div class="form-row"><div class="form-group"><label>Agência</label><input class="form-control" type="text" name="agencia" value="${conta.agencia || ''}"></div><div class="form-group"><label>Conta</label><input class="form-control" type="text" name="conta" value="${conta.conta || ''}"></div></div>
+        <div class="form-group"><label>Saldo</label><input class="form-control" type="number" name="saldo_atual" step="0.01" value="${conta.saldo_atual || 0}"></div>
+        <div class="form-group"><label>Observação</label><textarea class="form-control" name="observacao" rows="2">${conta.observacao || ''}</textarea></div>
+    </form>`;
+    abrirModal('Editar Conta', html, 'Atualizar', async () => {
+        const form = document.getElementById('formConta');
+        const dados = new FormData(form);
+        const obj = {};
+        dados.forEach((v,k) => obj[k] = v);
+        obj.id = id;
+        obj.saldo_atual = parseFloat(obj.saldo_atual) || 0;
+        const r = await chamarAPI('editar_conta', obj);
+        if (r.sucesso) { fecharModal(); await carregarContas(); await renderContas(); mostrarToast('Conta atualizada!'); }
+    });
+}
+
+async function excluirConta(id) {
+    if (!confirm('Tem certeza?')) return;
+    const r = await chamarAPI('excluir_conta', { id });
+    if (r.sucesso) { await carregarContas(); await renderContas(); atualizarBadges(); mostrarToast('Conta excluída!'); }
+}
+
+// ============================================================
+// RECEBIMENTOS
+// ============================================================
+async function renderRecebimentos() {
+    const content = document.getElementById('content');
+    content.innerHTML = `
+        <div style="display:flex;justify-content:flex-end;margin-bottom:16px;"><button class="btn btn-primary" onclick="abrirModalNovoRecebimento()"><i class="fas fa-plus"></i> Novo Recebimento</button></div>
+        <div class="table-container"><div class="table-wrapper"><table>
+            <thead><tr><th>Cliente</th><th>Descrição</th><th style="text-align:right;">Valor</th><th>Vencimento</th><th>Status</th><th style="text-align:center;">Ações</th></tr></thead>
+            <tbody>${estado.recebimentos.map(r => `
+                <tr><td><strong>${r.cliente || '-'}</strong></td><td>${r.descricao || '-'}</td><td style="text-align:right;font-weight:600;">${formatarMoeda(r.valor_previsto)}</td><td>${r.vencimento || '-'}</td>
+                <td><span class="badge-status badge-${r.status === 'Recebido' ? 'received' : r.status === 'Atrasado' ? 'overdue' : 'pending'}">${r.status || 'A Receber'}</span></td>
+                <td style="text-align:center;">${r.status !== 'Recebido' ? `<button class="btn btn-sm btn-success" onclick="receberValor(${r._id})"><i class="fas fa-check"></i></button>` : ''}<button class="btn btn-sm btn-danger" onclick="excluirRecebimento(${r._id})"><i class="fas fa-trash"></i></button></td></tr>
+            `).join('')}</tbody>
+        </table></div></div>
+    `;
+}
+
+function abrirModalNovoRecebimento() {
+    const html = `<form id="formRecebimento">
+        <div class="form-group"><label>Cliente</label><input class="form-control" type="text" name="cliente" required></div>
+        <div class="form-group"><label>Descrição</label><input class="form-control" type="text" name="descricao" required></div>
+        <div class="form-row"><div class="form-group"><label>Valor</label><input class="form-control" type="number" name="valor_previsto" step="0.01" required></div><div class="form-group"><label>Vencimento</label><input class="form-control" type="date" name="vencimento" required></div></div>
+    </form>`;
+    abrirModal('Novo Recebimento', html, 'Salvar', async () => {
+        const form = document.getElementById('formRecebimento');
+        const dados = new FormData(form);
+        const obj = {};
+        dados.forEach((v,k) => obj[k] = v);
+        obj.valor_previsto = parseFloat(obj.valor_previsto) || 0;
+        obj.status = 'A Receber';
+        const r = await chamarAPI('salvar_recebimento', obj);
+        if (r.sucesso) { fecharModal(); await carregarRecebimentos(); await renderRecebimentos(); mostrarToast('Recebimento salvo!'); }
+    });
+}
+
+async function receberValor(id) {
+    if (!confirm('Marcar como recebido?')) return;
+    const r = await chamarAPI('receber_valor', { id });
+    if (r.sucesso) { await carregarRecebimentos(); await renderRecebimentos(); mostrarToast('Recebido!'); }
+}
+
+async function excluirRecebimento(id) {
+    if (!confirm('Excluir?')) return;
+    const r = await chamarAPI('excluir_recebimento', { id });
+    if (r.sucesso) { await carregarRecebimentos(); await renderRecebimentos(); mostrarToast('Excluído!'); }
+}
+
+// ============================================================
+// PAGAMENTOS
+// ============================================================
+async function renderPagamentos() {
+    const content = document.getElementById('content');
+    content.innerHTML = `
+        <div style="display:flex;justify-content:flex-end;margin-bottom:16px;"><button class="btn btn-primary" onclick="abrirModalNovoPagamento()"><i class="fas fa-plus"></i> Nova Conta a Pagar</button></div>
+        <div class="table-container"><div class="table-wrapper"><table>
+            <thead><tr><th>Fornecedor</th><th>Descrição</th><th style="text-align:right;">Valor</th><th>Vencimento</th><th>Status</th><th style="text-align:center;">Ações</th></tr></thead>
+            <tbody>${estado.pagamentos.map(p => `
+                <tr><td><strong>${p.fornecedor || '-'}</strong></td><td>${p.descricao || '-'}</td><td style="text-align:right;font-weight:600;">${formatarMoeda(p.valor)}</td><td>${p.vencimento || '-'}</td>
+                <td><span class="badge-status badge-${p.status === 'Pago' ? 'paid' : p.status === 'Vencido' ? 'overdue' : 'pending'}">${p.status || 'A Pagar'}</span></td>
+                <td style="text-align:center;">${p.status !== 'Pago' ? `<button class="btn btn-sm btn-success" onclick="pagarConta(${p._id})"><i class="fas fa-check"></i></button>` : ''}<button class="btn btn-sm btn-danger" onclick="excluirPagamento(${p._id})"><i class="fas fa-trash"></i></button></td></tr>
+            `).join('')}</tbody>
+        </table></div></div>
+    `;
+}
+
+function abrirModalNovoPagamento() {
+    const html = `<form id="formPagamento">
+        <div class="form-group"><label>Fornecedor</label><input class="form-control" type="text" name="fornecedor" required></div>
+        <div class="form-group"><label>Descrição</label><input class="form-control" type="text" name="descricao" required></div>
+        <div class="form-row"><div class="form-group"><label>Valor</label><input class="form-control" type="number" name="valor" step="0.01" required></div><div class="form-group"><label>Vencimento</label><input class="form-control" type="date" name="vencimento" required></div></div>
+    </form>`;
+    abrirModal('Nova Conta a Pagar', html, 'Salvar', async () => {
+        const form = document.getElementById('formPagamento');
+        const dados = new FormData(form);
+        const obj = {};
+        dados.forEach((v,k) => obj[k] = v);
+        obj.valor = parseFloat(obj.valor) || 0;
+        obj.status = 'A Pagar';
+        const r = await chamarAPI('salvar_pagamento', obj);
+        if (r.sucesso) { fecharModal(); await carregarPagamentos(); await renderPagamentos(); mostrarToast('Conta salva!'); }
+    });
+}
+
+async function pagarConta(id) {
+    if (!confirm('Marcar como paga?')) return;
+    const r = await chamarAPI('pagar_conta', { id });
+    if (r.sucesso) { await carregarPagamentos(); await renderPagamentos(); mostrarToast('Paga!'); }
+}
+
+async function excluirPagamento(id) {
+    if (!confirm('Excluir?')) return;
+    const r = await chamarAPI('excluir_pagamento', { id });
+    if (r.sucesso) { await carregarPagamentos(); await renderPagamentos(); mostrarToast('Excluída!'); }
+}
+
+// ============================================================
+// CRÉDITOS D+1
+// ============================================================
+async function renderCreditos() {
+    const content = document.getElementById('content');
+    content.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+            <div><h3 style="font-weight:600;">Créditos Futuros D+1</h3><p style="color:var(--gray-500);font-size:13px;">${estado.creditos.filter(c => c.status === 'PENDENTE').length} pendentes</p></div>
+            <button class="btn btn-primary" onclick="abrirModalNovoCredito()"><i class="fas fa-plus"></i> Novo Crédito</button>
+        </div>
+        <div class="table-container"><div class="table-wrapper"><table>
+            <thead><tr><th>Empresa</th><th style="text-align:right;">Valor</th><th>Data Prevista</th><th>Status</th><th style="text-align:center;">Ações</th></tr></thead>
+            <tbody>${estado.creditos.map(c => `
+                <tr><td><strong>${c.empresa || '-'}</strong></td><td style="text-align:right;font-weight:600;">${formatarMoeda(c.valor)}</td><td>${c.data_prevista || '-'}</td>
+                <td><span class="badge-status ${c.status === 'CREDITADO' ? 'badge-paid' : 'badge-pending'}">${c.status || 'PENDENTE'}</span></td>
+                <td style="text-align:center;">${c.status !== 'CREDITADO' ? `<button class="btn btn-sm btn-success" onclick="creditarValor(${c._id})"><i class="fas fa-check"></i></button>` : ''}<button class="btn btn-sm btn-danger" onclick="excluirCredito(${c._id})"><i class="fas fa-trash"></i></button></td></tr>
+            `).join('')}</tbody>
+        </table></div></div>
+    `;
+}
+
+function abrirModalNovoCredito() {
+    const html = `<form id="formCredito">
+        <div class="form-group"><label>Empresa</label><select class="form-control" name="empresa">${[...new Set(estado.contas.map(c => c.empresa))].map(e => `<option>${e}</option>`).join('')}</select></div>
+        <div class="form-group"><label>Valor</label><input class="form-control" type="number" name="valor" step="0.01" required></div>
+        <div class="form-group"><label>Data Prevista</label><input class="form-control" type="date" name="data_prevista" required></div>
+    </form>`;
+    abrirModal('Novo Crédito', html, 'Salvar', async () => {
+        const form = document.getElementById('formCredito');
+        const dados = new FormData(form);
+        const obj = {};
+        dados.forEach((v,k) => obj[k] = v);
+        obj.valor = parseFloat(obj.valor) || 0;
+        obj.status = 'PENDENTE';
+        const r = await chamarAPI('salvar_credito', obj);
+        if (r.sucesso) { fecharModal(); await carregarCreditos(); await renderCreditos(); mostrarToast('Crédito salvo!'); }
+    });
+}
+
+async function creditarValor(id) {
+    if (!confirm('Creditar este valor?')) return;
+    const r = await chamarAPI('creditar_valor', { id });
+    if (r.sucesso) { await carregarContas(); await carregarCreditos(); await renderCreditos(); mostrarToast('Crédito realizado!'); }
+}
+
+async function excluirCredito(id) {
+    if (!confirm('Excluir?')) return;
+    const r = await chamarAPI('excluir_credito', { id });
+    if (r.sucesso) { await carregarCreditos(); await renderCreditos(); mostrarToast('Excluído!'); }
+}
+
+// ============================================================
+// FLUXO DE CAIXA
+// ============================================================
+async function renderFluxo() {
+    const content = document.getElementById('content');
+    content.innerHTML = `
+        <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:20px;">
+            <div class="form-group" style="margin:0;"><label style="font-size:13px;">Período</label><select class="form-control" id="periodoFluxo" style="width:150px;" onchange="carregarFluxo()"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="60">60 dias</option><option value="90">90 dias</option></select></div>
+            <button class="btn btn-primary" onclick="carregarFluxo()" style="margin-top:18px;"><i class="fas fa-chart-line"></i> Atualizar</button>
+        </div>
+        <div class="chart-card" style="margin-bottom:20px;"><h3>📊 Projeção de Fluxo de Caixa</h3><div class="chart-container" style="height:280px;"><canvas id="chartFluxo"></canvas></div></div>
+        <div class="table-container"><div class="table-header"><h3>📋 Detalhamento Diário</h3></div><div class="table-wrapper"><table><thead><tr><th>Data</th><th>Dia</th><th style="text-align:right;">Entradas</th><th style="text-align:right;">Saídas</th><th style="text-align:right;">Saldo</th></tr></thead><tbody id="fluxoBody"><tr><td colspan="5" style="text-align:center;padding:40px;color:var(--gray-500);"><i class="fas fa-spinner fa-spin"></i> Carregando...</td></tr></tbody></table></div></div>
+    `;
+    await carregarFluxo();
+}
+
+async function carregarFluxo() {
+    const periodo = document.getElementById('periodoFluxo')?.value || 30;
+    const r = await chamarAPI('fluxo_caixa', { periodo: parseInt(periodo) });
+    if (r.sucesso && r.dados) {
+        const dados = r.dados;
+        document.getElementById('fluxoBody').innerHTML = dados.map(d => `
+            <tr><td>${d.data_formatada}</td><td>${d.dia_semana}</td><td style="text-align:right;color:var(--success);">${d.entradas > 0 ? formatarMoeda(d.entradas) : '-'}</td><td style="text-align:right;color:var(--danger);">${d.saidas > 0 ? formatarMoeda(d.saidas) : '-'}</td><td style="text-align:right;font-weight:600;">${formatarMoeda(d.saldo_atual)}</td></tr>
+        `).join('');
+        
+        if (document.getElementById('chartFluxo')) {
+            if (estado.graficos.fluxo) estado.graficos.fluxo.destroy();
+            estado.graficos.fluxo = new Chart(document.getElementById('chartFluxo'), {
+                type: 'line',
+                data: {
+                    labels: dados.map(d => d.data_formatada),
+                    datasets: [
+                        { label: 'Entradas', data: dados.map(d => d.entradas), borderColor: '#22C55E', backgroundColor: 'rgba(34,197,94,0.1)', fill: true },
+                        { label: 'Saídas', data: dados.map(d => d.saidas), borderColor: '#EF4444', backgroundColor: 'rgba(239,68,68,0.1)', fill: true },
+                        { label: 'Saldo', data: dados.map(d => d.saldo_atual), borderColor: '#2E7D64', backgroundColor: 'rgba(46,125,100,0.05)', fill: true, borderWidth: 2, tension: 0.4 }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } }, scales: { y: { beginAtZero: true, ticks: { callback: v => 'R$ ' + v.toFixed(0) } } } }
+            });
+        }
+    }
+}
+
+// ============================================================
+// RELATÓRIOS
+// ============================================================
+async function renderRelatorios() {
+    const content = document.getElementById('content');
+    const r = await chamarAPI('relatorios', { tipo: 'geral' });
+    const dados = r.sucesso ? r.dados : { total_registros: 0, resumo: {} };
+    
+    content.innerHTML = `
+        <div class="charts-grid">
+            <div class="chart-card"><h3>📊 Relatórios</h3>
+                <div style="display:flex;flex-direction:column;gap:10px;margin-top:12px;">
+                    <button class="btn btn-primary" onclick="gerarRelatorio('geral')"><i class="fas fa-file-alt"></i> Relatório Geral</button>
+                    <button class="btn btn-primary" onclick="gerarRelatorio('contas')"><i class="fas fa-university"></i> Relatório de Contas</button>
+                    <button class="btn btn-primary" onclick="gerarRelatorio('recebimentos')"><i class="fas fa-arrow-down"></i> Relatório de Recebimentos</button>
+                    <button class="btn btn-primary" onclick="gerarRelatorio('pagamentos')"><i class="fas fa-arrow-up"></i> Relatório de Pagamentos</button>
+                </div>
+            </div>
+            <div class="chart-card"><h3>📈 Resumo</h3>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+                    <div style="background:var(--gray-50);padding:16px;border-radius:8px;text-align:center;"><div style="font-size:12px;color:var(--gray-500);">Total Registros</div><div style="font-size:24px;font-weight:700;color:var(--primary);">${dados.total_registros || 0}</div></div>
+                    <div style="background:var(--gray-50);padding:16px;border-radius:8px;text-align:center;"><div style="font-size:12px;color:var(--gray-500);">Saldo Total</div><div style="font-size:24px;font-weight:700;color:var(--success);">${formatarMoeda(dados.resumo?.saldo || 0)}</div></div>
+                    <div style="background:var(--gray-50);padding:16px;border-radius:8px;text-align:center;"><div style="font-size:12px;color:var(--gray-500);">Entradas</div><div style="font-size:20px;font-weight:600;color:var(--success);">${formatarMoeda(dados.resumo?.total_entradas || 0)}</div></div>
+                    <div style="background:var(--gray-50);padding:16px;border-radius:8px;text-align:center;"><div style="font-size:12px;color:var(--gray-500);">Saídas</div><div style="font-size:20px;font-weight:600;color:var(--danger);">${formatarMoeda(dados.resumo?.total_saidas || 0)}</div></div>
+                </div>
+            </div>
+        </div>
+        <div class="card" id="resultadoRelatorio" style="display:none;margin-top:20px;"><div id="conteudoRelatorio"></div></div>
+    `;
+}
+
+async function gerarRelatorio(tipo) {
+    const r = await chamarAPI('relatorios', { tipo });
+    const container = document.getElementById('resultadoRelatorio');
+    const conteudo = document.getElementById('conteudoRelatorio');
+    if (r.sucesso && r.dados) {
+        container.style.display = 'block';
+        const d = r.dados;
+        conteudo.innerHTML = `
+            <h3>📄 Relatório: ${tipo.toUpperCase()}</h3>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0;">
+                <div style="background:var(--gray-50);padding:16px;border-radius:8px;"><strong>Registros</strong><div style="font-size:20px;font-weight:700;color:var(--primary);">${d.total_registros || 0}</div></div>
+                <div style="background:var(--gray-50);padding:16px;border-radius:8px;"><strong>Saldo</strong><div style="font-size:20px;font-weight:700;color:var(--success);">${formatarMoeda(d.resumo?.saldo || 0)}</div></div>
+            </div>
+            <div style="display:flex;gap:12px;"><button class="btn btn-success" onclick="window.print()"><i class="fas fa-print"></i> Imprimir</button></div>
+        `;
+        mostrarToast('Relatório gerado!', 'success');
+    }
+}
+
+// ============================================================
+// UTILITÁRIOS
+// ============================================================
+function formatarMoeda(valor) {
+    if (valor === undefined || valor === null) valor = 0;
+    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor);
+}
+
+function abrirModal(titulo, bodyHTML, submitText, onSubmit) {
+    document.getElementById('modalTitle').textContent = titulo;
+    document.getElementById('modalBody').innerHTML = bodyHTML;
+    document.getElementById('modalSubmit').textContent = submitText;
+    document.getElementById('modal').classList.add('active');
+    document.getElementById('modalSubmit').onclick = async function() { await onSubmit(); };
+}
+
+// ============================================================
+// EXPORTAR FUNÇÕES
+// ============================================================
+window.recarregar = recarregar;
+window.fecharModal = fecharModal;
+window.abrirModalNovaConta = abrirModalNovaConta;
+window.editarConta = editarConta;
+window.excluirConta = excluirConta;
+window.abrirModalNovoRecebimento = abrirModalNovoRecebimento;
+window.receberValor = receberValor;
+window.excluirRecebimento = excluirRecebimento;
+window.abrirModalNovoPagamento = abrirModalNovoPagamento;
+window.pagarConta = pagarConta;
+window.excluirPagamento = excluirPagamento;
+window.abrirModalNovoCredito = abrirModalNovoCredito;
+window.creditarValor = creditarValor;
+window.excluirCredito = excluirCredito;
+window.carregarFluxo = carregarFluxo;
+window.gerarRelatorio = gerarRelatorio;
+
+console.log('✅ Central de Gestão Gabriel - Sistema Carregado!');
+</script>
+</body>
+</html>
